@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 🤖 Autonomous Research & Report Agent
 
 A high-performance, autonomous research platform powered by **LangGraph**, **Google Gemini 3**, and **Tavily**. This agentic system performs multi-step research, evaluates its own work, and persists knowledge in a local vector database.
@@ -117,7 +116,3 @@ The "Brain" of this platform is the `Critic` node. It uses few-shot prompting to
 -   **Search**: Tavily Search API
 -   **Database**: ChromaDB (Persistent)
 -   **Backend**: Flask (Python 3.12+)
-=======
-# research_agent
-Autonomous Research &amp; Report Agent
->>>>>>> 3d830039111e068119bbd13440658a732d3bc30b
