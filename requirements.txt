@@ -1,0 +1,10 @@
+flask
+langgraph
+langchain
+langchain-google-genai
+chromadb
+google-genai
+tavily-python
+python-dotenv
+pydantic
+requests

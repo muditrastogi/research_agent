@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Research & Report Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            background: var(--primary-bg);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--accent-color);
+        }
+
+        .hero-section {
+            padding: 4rem 0;
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+        }
+
+        .research-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-control {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 1rem;
+        }
+
+        .form-control:focus {
+            background: rgba(15, 23, 42, 0.8);
+            color: white;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 0.25rem rgba(56, 189, 248, 0.25);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 1rem;
+            padding: 0.8rem 2rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.4);
+            background-color: #0ea5e9;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 3rem;
+        }
+
+        .metadata-badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            margin-right: 0.5rem;
+        }
+
+        .markdown-content {
+            line-height: 1.6;
+        }
+
+        pre {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-3 mb-3">Autonomous Research Agent</h1>
+        <p class="lead opacity-75">Multi-step agentic workflows powered by LangGraph & Gemini</p>
+    </div>
+</div>
+
+<div class="container mt-n5">
+    <div class="research-card">
+        <div class="mb-4">
+            <label for="queryInput" class="form-label h4">What should I research today?</label>
+            <textarea class="form-control" id="queryInput" rows="3" placeholder="Enter your detailed research topic here... e.g., 'Latest breakthroughs in nuclear fusion 2024'"></textarea>
+        </div>
+        <button id="submitBtn" class="btn btn-primary btn-lg w-100">Initialize Research Workflow</button>
+
+        <div id="loading" class="text-center mt-5 d-none">
+            <div class="spinner-border text-info" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-info">Orchestrating Planner, Searcher, and Critic nodes...</p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results" class="results-section">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="research-card mb-4">
+                    <h3>Final Research Report</h3>
+                    <hr class="opacity-10">
+                    <div id="reportContent" class="markdown-content"></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="research-card mb-4">
+                    <h4>Research Plan</h4>
+                    <pre id="planContent"></pre>
+                </div>
+                <div class="research-card mb-4">
+                    <h4>Self-Critique</h4>
+                    <div id="critiqueContent" class="small opacity-90"></div>
+                </div>
+                <div class="research-card">
+                    <h4>Performance Metadata</h4>
+                    <div id="metadataContent" class="d-flex flex-wrap mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+        const query = document.getElementById('queryInput').value;
+        if (!query) return alert("Please enter a query");
+
+        // UI State
+        document.getElementById('loading').classList.remove('d-none');
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('submitBtn').disabled = true;
+
+        try {
+            const response = await fetch('/research', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query })
+            });
+
+            const data = await response.json();
+            
+            if (data.error) {
+                alert("Error: " + data.error);
+            } else {
+                displayResults(data);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("An error occurred during research.");
+        } finally {
+            document.getElementById('loading').classList.add('d-none');
+            document.getElementById('submitBtn').disabled = false;
+        }
+    });
+
+    function displayResults(data) {
+        document.getElementById('results').style.display = 'block';
+        
+        // Populate Plan
+        document.getElementById('planContent').textContent = data.plan;
+
+        // Populate Report (Markdown)
+        document.getElementById('reportContent').innerHTML = marked.parse(data.final_report);
+
+        // Populate Critique
+        document.getElementById('critiqueContent').innerHTML = marked.parse(data.self_critique);
+
+        // Populate Metadata
+        const metaDiv = document.getElementById('metadataContent');
+        metaDiv.innerHTML = '';
+        
+        const badges = [
+            `Latency: ${data.metadata.total_latency}s`,
+            `Iterations: ${data.current_iteration}`,
+            `Memory IDs: ${data.memory_ids.length}`
+        ];
+        
+        badges.forEach(text => {
+            const badge = document.createElement('span');
+            badge.className = 'metadata-badge mb-2';
+            badge.textContent = text;
+            metaDiv.appendChild(badge);
+        });
+
+        // Scroll to results
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
